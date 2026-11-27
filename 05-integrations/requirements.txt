@@ -1,0 +1,8 @@
+# Third-party packages for the 05-integrations lessons.
+# Install into the repo's virtual environment:
+#   python3 -m venv .venv
+#   .venv/bin/pip install -r 05-integrations/requirements.txt
+psycopg[binary]~=3.3
+redis~=8.2
+requests~=2.34
+beautifulsoup4~=4.15

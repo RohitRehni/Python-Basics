@@ -1,6 +1,7 @@
 # Python Learning and Modules
 
-A structured Python learning journey, laid out like Go-basics. Standard library only.
+A structured Python learning journey, laid out like Go-basics. Stages 01-04 use
+only the standard library; 05-integrations adds a few packages and local services.
 
 ## Created
 Generated on: 2026-11-27
@@ -44,9 +45,29 @@ folder with a `main.py` plus the modules it imports. Every lesson runs on its ow
     ├── async/                     # async_basics.py, gather_tasks.py
     ├── functional/                # partial_lru_cache.py, reduce_demo.py
     └── object-model/              # properties.py, descriptors.py, metaclasses.py
+├── 04-dsa/                        # all from scratch, each lesson asserts against the stdlib
+│   ├── searching/                 # linear_search.py, binary_search.py
+│   ├── sorting/                   # simple_sorts.py, merge_sort.py, quick_sort.py
+│   ├── linked-lists/              # singly_linked_list.py, doubly_linked_list.py (LRU cache)
+│   ├── stacks-queues/             # stack_brackets.py, queue_deque.py
+│   ├── hash-tables/               # hash_map_impl.py
+│   ├── trees/                     # binary_search_tree.py, tree_traversals.py
+│   ├── heaps/                     # min_heap.py
+│   ├── graphs/                    # bfs_dfs.py, dijkstra.py, topological_sort.py
+│   ├── dynamic-programming/       # fibonacci_memo.py, knapsack.py, longest_common_subsequence.py
+│   ├── backtracking/              # permutations_subsets.py, n_queens.py
+│   └── techniques/                # two_pointers.py, sliding_window.py
+└── 05-integrations/
+    ├── compose.yaml               # local Postgres + Redis (shared with the other learning repos)
+    ├── requirements.txt           # psycopg, redis, requests, beautifulsoup4
+    ├── database/                  # postgres_crud.py, transactions.py, sqlite_basics.py
+    ├── redis/                     # redis_basics.py, redis_cache.py
+    ├── http/                      # http_client.py, rest_api.py
+    ├── json/                      # json_encoding.py
+    ├── scraping/                  # scrape_pages.py (local fake catalogue, pagination, robots.txt)
+    └── capstone/
+        └── notes_api/             # multi-file: main.py, store.py (Postgres), cache.py (Redis), server.py (HTTP)
 ```
-
-Stages `04-dsa` and `05-integrations` are planned but not created yet.
 
 ## How to Run
 
@@ -58,6 +79,7 @@ Run any lesson from the repo root:
 python3 01-basics/variables/variables.py
 python3 02-intermediate/classes/inheritance.py
 python3 03-advanced/async/gather_tasks.py
+python3 04-dsa/graphs/dijkstra.py
 ```
 
 ### Run a multi-file lesson
@@ -96,19 +118,67 @@ A new stage folder is created automatically.
   comes first on `sys.path`, so your file would hide the real module. That is
   why the lessons use names like `dataclass_demo.py` and `itertools_demo.py`.
 
-When a stage needs third-party packages (from `05-integrations` on), create a
-virtual environment first: `python3 -m venv .venv && source .venv/bin/activate`.
+## 05-integrations: setup
+
+### 1. Virtual environment
+
+The integration lessons use third-party packages. Install them into a `.venv`
+at the repo root (it is git-ignored):
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r 05-integrations/requirements.txt
+```
+
+Then run those lessons with the venv's Python (or `source .venv/bin/activate`
+first and use `python`):
+
+```bash
+.venv/bin/python 05-integrations/redis/redis_cache.py
+.venv/bin/python 05-integrations/capstone/notes_api/main.py
+```
+
+`sqlite_basics.py`, `rest_api.py` and `json_encoding.py` are stdlib only and
+also run with plain `python3`. If a package is missing, a lesson prints the
+`pip install` command and exits with status 1.
+
+### 2. Services (Postgres and Redis)
+
+`05-integrations/compose.yaml` starts a throwaway Postgres 16 and Redis. It is
+the same file in Go-basics, Rust-Basics, Python-Basics and OOPerl-basics, so
+one running stack serves all four repos.
+
+```bash
+docker compose -f 05-integrations/compose.yaml up -d --wait   # start
+docker compose -f 05-integrations/compose.yaml down           # stop (data is wiped)
+```
+
+| Service | Address | Environment variable (default) |
+|---|---|---|
+| Postgres | `127.0.0.1:55432`, user/password/db `learning` | `DATABASE_URL=postgresql://learning:learning@127.0.0.1:55432/learning` |
+| Redis | `127.0.0.1:56379` | `REDIS_URL=redis://127.0.0.1:56379/0` |
+
+The ports differ from the usual 5432/6379 so they never touch another local
+Postgres or Redis. Data lives in memory (tmpfs), so every restart starts empty.
+Python lessons use tables named `py_*` and Redis keys `py:*`, and clean them up
+on exit, so they can be rerun any time. If a service is down, a lesson prints
+the `docker compose ... up` command and exits with status 1.
+
+The HTTP and scraping lessons start their own server on `127.0.0.1` and never
+use the internet.
 
 ## Learning Path
 
 1. **01-basics**: Variables, Types, Operators, Control Flow, Functions, Strings, Collections.
 2. **02-intermediate**: Classes and OOP, Exceptions, Modules and packages, Comprehensions, Iterators and generators, File I/O, Testing.
 3. **03-advanced**: Decorators, Context managers, Type hints and generics, Threads and processes, asyncio, Functional tools, the Object model.
-4. **04-dsa** (planned): Standard algorithms and data structures in Python.
-5. **05-integrations** (planned): Connecting to external systems (SQL with psycopg, Redis, HTTP with requests/httpx).
+4. **04-dsa**: Searching, Sorting, Linked lists, Stacks and queues, Hash tables, Trees, Heaps, Graphs (BFS/DFS, Dijkstra, topological sort), Dynamic programming, Backtracking, Two pointers and sliding window.
+5. **05-integrations**: Postgres (CRUD, transactions), SQLite, Redis (basics, cache-aside), HTTP client and REST server, JSON encoding, Web scraping, and a capstone notes API combining all of them.
 
 ## Requirements
 
 - Python 3.12+ (03-advanced uses the 3.12 `type` statement and generic syntax,
   `itertools.batched`, `asyncio.TaskGroup` and `except*`)
 - Built and tested with Python 3.14
+- For 05-integrations: Docker (for `compose.yaml`) and the packages in
+  `05-integrations/requirements.txt`
